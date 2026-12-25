@@ -19,8 +19,7 @@ class SwiftUIAdManager: NSObject, ObservableObject {
     @Published var isReady: Bool = false
 
     func setup() {
-        guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-              let window = windowScene.windows.first else { return }
+        guard let window = UIApplication.shared.activeKeyWindow else { return }
 
         let adManager = GADManager<GADUnitName>(window)
         self.gadManager = adManager
