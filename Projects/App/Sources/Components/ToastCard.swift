@@ -82,6 +82,7 @@ extension View {
 /// list and the global search results.
 struct ToastCardRow: View {
     let toast: Toast
+    var source: AppAnalytics.ActionSource = .categoryList
     let onOpen: () -> Void
 
     @Environment(\.modelContext) private var modelContext
@@ -89,12 +90,12 @@ struct ToastCardRow: View {
 
     var body: some View {
         ToastCard(toast: toast) {
-            toast.toggleFavorite(in: modelContext)
+            toggleFavorite()
         }
         .onTapGesture(perform: onOpen)
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             Button {
-                toast.toggleFavorite(in: modelContext)
+                toggleFavorite()
             } label: {
                 Label(toast.isFavorite ? "즐겨찾기 해제" : "즐겨찾기", systemImage: "star.fill")
             }
@@ -102,7 +103,7 @@ struct ToastCardRow: View {
         }
         .swipeActions(edge: .leading, allowsFullSwipe: false) {
             Button {
-                ToastSharePresenter.present(toast)
+                ToastSharePresenter.present(toast, source: source)
             } label: {
                 Label("공유", systemImage: "square.and.arrow.up")
             }
@@ -112,27 +113,33 @@ struct ToastCardRow: View {
             Button {
                 UIPasteboard.general.string = toast.plainText
                 copyTick += 1
+                AppAnalytics.logToastCopy(toast: toast, source: source)
             } label: {
                 Label("복사", systemImage: "doc.on.doc")
             }
             Button {
-                ToastSharePresenter.present(toast)
+                ToastSharePresenter.present(toast, source: source)
             } label: {
                 Label("공유", systemImage: "square.and.arrow.up")
             }
             Button {
-                toast.toggleFavorite(in: modelContext)
+                toggleFavorite()
             } label: {
                 Label(toast.isFavorite ? "즐겨찾기 해제" : "즐겨찾기", systemImage: toast.isFavorite ? "star.slash" : "star")
             }
         }
         .sensoryFeedback(.success, trigger: copyTick)
         .accessibilityAction(named: "즐겨찾기 토글") {
-            toast.toggleFavorite(in: modelContext)
+            toggleFavorite()
         }
         .accessibilityAction(named: "공유") {
-            ToastSharePresenter.present(toast)
+            ToastSharePresenter.present(toast, source: source)
         }
+    }
+
+    private func toggleFavorite() {
+        let isFavorite = toast.toggleFavorite(in: modelContext)
+        AppAnalytics.logFavoriteToggle(isFavorite: isFavorite, toast: toast, source: source)
     }
 }
 

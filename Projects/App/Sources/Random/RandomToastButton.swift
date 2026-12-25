@@ -44,10 +44,19 @@ struct RandomToastButton: View {
         .accessibilityValue(isRolling ? "사용할 수 없음" : "")
     }
 
+    private var analyticsSource: AppAnalytics.RandomSource {
+        switch style {
+        case .hero: return .homeHero
+        case .goldPill: return .searchEmpty
+        case .icon: return .categoryToolbar
+        case .capsule: return .homeCapsule
+        }
+    }
+
     private var button: some View {
         Button {
             guard let pool else { return }
-            coordinator.start(pool: pool, modelContext: modelContext)
+            coordinator.start(pool: pool, source: analyticsSource, modelContext: modelContext)
         } label: {
             label
         }

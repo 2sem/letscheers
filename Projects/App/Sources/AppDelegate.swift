@@ -37,6 +37,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, ReviewManagerDelegate, GA
             if let scene = application.connectedScenes
                 .first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene {
                 AppStore.requestReview(in: scene)
+                AppAnalytics.logReviewPromptRequested(launchCount: LSDefaults.LaunchCount)
             }
             LSDefaults.increaseLaunchCount();
             return;

@@ -114,7 +114,7 @@ struct RandomActionBar: View {
     // MARK: Share
 
     private var shareButton: some View {
-        ToastShareButton(toast: toast) {
+        ToastShareButton(toast: toast, source: .randomSheet) {
             Image(systemName: "square.and.arrow.up")
                 .font(.title3)
                 .foregroundStyle(Color.white)

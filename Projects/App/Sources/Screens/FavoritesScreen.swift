@@ -71,7 +71,7 @@ struct FavoritesScreen: View {
                 }
                 .swipeActions(edge: .leading, allowsFullSwipe: false) {
                     Button {
-                        ToastSharePresenter.present(favorite.toast)
+                        ToastSharePresenter.present(favorite.toast, source: .favorites)
                     } label: {
                         Label("공유", systemImage: "square.and.arrow.up")
                     }
@@ -112,20 +112,25 @@ struct FavoritesScreen: View {
         guard !isEditing else { return }
         let deck = favorites.map(\.toast)
         guard let index = favorites.firstIndex(where: { $0.persistentModelID == favorite.persistentModelID }) else { return }
+        AppAnalytics.logToastDetailOpen(toast: favorite.toast, source: .favorites)
         router.openDetail(of: deck, at: index)
     }
 
     private func delete(_ favorite: Favorite) {
-        favorite.toast.favorite = nil
+        let toast = favorite.toast
+        toast.favorite = nil
         modelContext.delete(favorite)
+        AppAnalytics.logFavoriteToggle(isFavorite: false, toast: toast, source: .favorites)
         save()
     }
 
     private func deleteFavorites(at offsets: IndexSet) {
         for index in offsets {
             let favorite = favorites[index]
-            favorite.toast.favorite = nil
+            let toast = favorite.toast
+            toast.favorite = nil
             modelContext.delete(favorite)
+            AppAnalytics.logFavoriteToggle(isFavorite: false, toast: toast, source: .favorites)
         }
         save()
     }

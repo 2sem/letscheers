@@ -45,6 +45,7 @@ enum ToastShareRenderer {
 /// plain text until then (or if rendering fails).
 struct ToastShareButton<Label: View>: View {
     let toast: Toast
+    var source: AppAnalytics.ActionSource = .detail
     @ViewBuilder let label: () -> Label
 
     @State private var card: ToastShareCard?
@@ -66,6 +67,13 @@ struct ToastShareButton<Label: View>: View {
                 ShareLink(item: toast.shareText, label: label)
             }
         }
+        .simultaneousGesture(TapGesture().onEnded {
+            AppAnalytics.logToastShare(
+                format: card != nil ? .card : .text,
+                source: source,
+                toast: toast
+            )
+        })
         .task(id: toast.no) {
             card = ToastShareRenderer.renderCard(for: toast)
         }
@@ -78,13 +86,17 @@ struct ToastShareButton<Label: View>: View {
 /// and context menu, where a `ShareLink` cannot live).
 enum ToastSharePresenter {
     @MainActor
-    static func present(_ toast: Toast) {
+    static func present(_ toast: Toast, source: AppAnalytics.ActionSource = .categoryList) {
         let items: [Any]
+        let format: AppAnalytics.ShareFormat
         if let image = ToastShareRenderer.renderUIImage(for: toast) {
             items = [image]
+            format = .card
         } else {
             items = [toast.shareText]
+            format = .text
         }
+        AppAnalytics.logToastShare(format: format, source: source, toast: toast)
 
         let activityVC = UIActivityViewController(activityItems: items, applicationActivities: nil)
         guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,

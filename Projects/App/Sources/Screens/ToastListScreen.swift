@@ -93,6 +93,16 @@ private struct ToastListContent: View {
             .task {
                 self.viewModel.refresh(toasts: toasts)
             }
+            .task(id: viewModel.searchText.trimmingCharacters(in: .whitespaces)) {
+                let trimmed = viewModel.searchText.trimmingCharacters(in: .whitespaces)
+                guard !trimmed.isEmpty else { return }
+                try? await Task.sleep(for: .milliseconds(500))
+                guard !Task.isCancelled else { return }
+                AppAnalytics.logSearchPerformed(
+                    screen: .categoryList,
+                    resultCount: viewModel.filteredToasts.count
+                )
+            }
     }
 
     // MARK: - Sections
@@ -144,6 +154,7 @@ private struct ToastListContent: View {
     private func open(_ toast: ToastViewModel) {
         let deck = viewModel.filteredToasts.map(\.toast)
         guard let index = deck.firstIndex(where: { $0.no == toast.toast.no }) else { return }
+        AppAnalytics.logToastDetailOpen(toast: toast.toast, source: .categoryList)
         router.openDetail(of: deck, at: index)
     }
 }

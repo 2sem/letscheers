@@ -107,6 +107,7 @@ struct HomeScreen: View {
             VStack(alignment: .leading, spacing: 8) {
                 SectionHeader("오늘의 건배사")
                 TodayToastCard(toast: todayToast) {
+                    AppAnalytics.logToastDetailOpen(toast: todayToast, source: .todayCard)
                     router.openDetail(of: [todayToast], at: 0)
                 }
             }
@@ -147,10 +148,12 @@ struct HomeScreen: View {
 
     private func open(_ category: CategoryViewModel) {
         guard let name = category.name else { return }
+        AppAnalytics.logCategoryOpen(name: name, toastCount: category.count)
         router.navigate(to: .toastList(category: name, title: category.title))
     }
 
     private func shareApp() {
+        AppAnalytics.logToastShare(format: .appLink, source: .homeToolbar)
         let activityVC = UIActivityViewController(activityItems: [AppLinks.appStore], applicationActivities: nil)
         if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
            let rootVC = windowScene.windows.first?.rootViewController {
@@ -336,32 +339,40 @@ private struct HomeSearchResults: View {
     private var deck: [Toast] { groups.flatMap(\.toasts) }
 
     var body: some View {
-        let deck = deck
-        if deck.isEmpty {
-            emptyState
-        } else {
-            List {
-                ForEach(groups) { group in
-                    Section {
-                        ForEach(group.toasts, id: \.no) { toast in
-                            ToastCardRow(toast: toast) {
-                                if let index = deck.firstIndex(where: { $0.no == toast.no }) {
-                                    onOpen(deck, index)
+        Group {
+            let deck = deck
+            if deck.isEmpty {
+                emptyState
+            } else {
+                List {
+                    ForEach(groups) { group in
+                        Section {
+                            ForEach(group.toasts, id: \.no) { toast in
+                                ToastCardRow(toast: toast, source: .homeSearch) {
+                                    if let index = deck.firstIndex(where: { $0.no == toast.no }) {
+                                        AppAnalytics.logToastDetailOpen(toast: toast, source: .homeSearch)
+                                        onOpen(deck, index)
+                                    }
                                 }
+                                .toastCardRowStyle()
                             }
-                            .toastCardRowStyle()
+                        } header: {
+                            SectionHeader(group.name)
+                                .padding(.horizontal, 16)
+                                .textCase(nil)
                         }
-                    } header: {
-                        SectionHeader(group.name)
-                            .padding(.horizontal, 16)
-                            .textCase(nil)
+                        .listSectionSeparator(.hidden)
                     }
-                    .listSectionSeparator(.hidden)
                 }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .readableColumn()
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
-            .readableColumn()
+        }
+        .task(id: query) {
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            AppAnalytics.logSearchPerformed(screen: .home, resultCount: results.count)
         }
     }
 
