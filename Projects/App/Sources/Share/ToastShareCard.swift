@@ -74,7 +74,10 @@ enum ToastSharePresenter {
         let items: [Any]
         let format: AppAnalytics.ShareFormat
         if let image = cardImage ?? ToastShareRenderer.renderUIImage(for: toast) {
-            items = [ToastShareImageItem(image: image, title: toast.title)]
+            items = [
+                ToastShareImageItem(image: image, title: toast.title),
+                ToastShareMessageItem(message: "술마셔 건배사 \(AppLinks.appStore.absoluteString)"),
+            ]
             format = .card
         } else {
             items = [toast.shareText]
@@ -130,5 +133,39 @@ private final class ToastShareImageItem: NSObject, UIActivityItemSource {
         metadata.title = title
         metadata.iconProvider = NSItemProvider(object: image)
         return metadata
+    }
+}
+
+/// Companion App Store message for destinations that support text alongside an
+/// image (e.g. Mail), while returning `nil` for KakaoTalk, Messages, and
+/// image-only destinations so they keep the standalone card image.
+private final class ToastShareMessageItem: NSObject, UIActivityItemSource {
+    let message: String
+
+    init(message: String) {
+        self.message = message
+    }
+
+    func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any {
+        ""
+    }
+
+    func activityViewController(
+        _ activityViewController: UIActivityViewController,
+        itemForActivityType activityType: UIActivity.ActivityType?
+    ) -> Any? {
+        guard let activityType else { return nil }
+        let imageOnlyTypes: Set<UIActivity.ActivityType> = [
+            .message,
+            .saveToCameraRoll,
+            .copyToPasteboard,
+            .airDrop,
+            .assignToContact,
+            .print,
+        ]
+        if imageOnlyTypes.contains(activityType) || activityType.rawValue.localizedCaseInsensitiveContains("kakao") {
+            return nil
+        }
+        return message
     }
 }
