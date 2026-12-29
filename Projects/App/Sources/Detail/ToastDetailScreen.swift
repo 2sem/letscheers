@@ -156,12 +156,11 @@ struct ToastDetailScreen: View {
             }
             .buttonStyle(.plain)
             .contextMenu {
-                ShareLink(item: current.shareText) {
+                Button {
+                    ToastSharePresenter.presentText(current, source: .detail)
+                } label: {
                     Label("텍스트로 공유", systemImage: "text.alignleft")
                 }
-                .simultaneousGesture(TapGesture().onEnded {
-                    AppAnalytics.logToastShare(format: .text, source: .detail, toast: current)
-                })
             }
         }
         .frame(maxWidth: 480)

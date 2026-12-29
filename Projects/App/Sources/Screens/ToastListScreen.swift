@@ -28,6 +28,7 @@ private struct ToastListContent: View {
 
     @EnvironmentObject private var router: NavigationRouter
     @AppStorage("LaunchCount") private var launchCount = 0
+    @State private var lastLoggedSearchQuery: String?
 
     init(title: String, viewModel: ToastListViewModel) {
         self.title = title
@@ -93,11 +94,16 @@ private struct ToastListContent: View {
             .task {
                 self.viewModel.refresh(toasts: toasts)
             }
-            .task(id: viewModel.searchText.trimmingCharacters(in: .whitespaces)) {
-                let trimmed = viewModel.searchText.trimmingCharacters(in: .whitespaces)
-                guard !trimmed.isEmpty else { return }
+            .task(id: viewModel.searchText) {
+                let rawQuery = viewModel.searchText
+                if rawQuery.isEmpty {
+                    lastLoggedSearchQuery = nil
+                    return
+                }
+                guard lastLoggedSearchQuery != rawQuery else { return }
                 try? await Task.sleep(for: .milliseconds(500))
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, lastLoggedSearchQuery != rawQuery else { return }
+                lastLoggedSearchQuery = rawQuery
                 AppAnalytics.logSearchPerformed(
                     screen: .categoryList,
                     resultCount: viewModel.filteredToasts.count

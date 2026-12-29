@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import LinkPresentation
 import UniformTypeIdentifiers
 
 /// PNG payload for `ShareLink`. Exported as a bare image: Kakao and Messages drop
@@ -41,63 +42,56 @@ enum ToastShareRenderer {
 
 // MARK: - Share Button
 
-/// A `ShareLink` that shares the rendered card image once ready and falls back to
-/// plain text until then (or if rendering fails).
+/// A button that presents the system share sheet with the rendered card image
+/// (falling back to plain text if rendering fails) and logs share analytics
+/// consistently across touch and VoiceOver activations.
 struct ToastShareButton<Label: View>: View {
     let toast: Toast
     var source: AppAnalytics.ActionSource = .detail
     @ViewBuilder let label: () -> Label
 
-    @State private var card: ToastShareCard?
-
-    private static var message: Text {
-        Text("술마셔 건배사 \(AppLinks.appStore.absoluteString)")
-    }
+    @State private var renderedImage: UIImage?
 
     var body: some View {
-        Group {
-            if let card {
-                ShareLink(
-                    item: card,
-                    message: Self.message,
-                    preview: SharePreview(toast.title, image: card.preview),
-                    label: label
-                )
-            } else {
-                ShareLink(item: toast.shareText, label: label)
-            }
+        Button {
+            ToastSharePresenter.present(toast, cardImage: renderedImage, source: source)
+        } label: {
+            label()
         }
-        .simultaneousGesture(TapGesture().onEnded {
-            AppAnalytics.logToastShare(
-                format: card != nil ? .card : .text,
-                source: source,
-                toast: toast
-            )
-        })
         .task(id: toast.no) {
-            card = ToastShareRenderer.renderCard(for: toast)
+            renderedImage = ToastShareRenderer.renderUIImage(for: toast)
         }
     }
 }
 
 // MARK: - Direct presenter
 
-/// Opens the system share sheet with the card image straight away (swipe action
-/// and context menu, where a `ShareLink` cannot live).
+/// Opens the system share sheet for card or plain-text sharing and records the
+/// corresponding analytics event.
 enum ToastSharePresenter {
     @MainActor
-    static func present(_ toast: Toast, source: AppAnalytics.ActionSource = .categoryList) {
+    static func present(_ toast: Toast, cardImage: UIImage? = nil, source: AppAnalytics.ActionSource = .categoryList) {
         let items: [Any]
         let format: AppAnalytics.ShareFormat
-        if let image = ToastShareRenderer.renderUIImage(for: toast) {
-            items = [image]
+        if let image = cardImage ?? ToastShareRenderer.renderUIImage(for: toast) {
+            items = [ToastShareImageItem(image: image, title: toast.title)]
             format = .card
         } else {
             items = [toast.shareText]
             format = .text
         }
         AppAnalytics.logToastShare(format: format, source: source, toast: toast)
+        presentActivitySheet(items: items)
+    }
 
+    @MainActor
+    static func presentText(_ toast: Toast, source: AppAnalytics.ActionSource) {
+        AppAnalytics.logToastShare(format: .text, source: source, toast: toast)
+        presentActivitySheet(items: [toast.shareText])
+    }
+
+    @MainActor
+    private static func presentActivitySheet(items: [Any]) {
         let activityVC = UIActivityViewController(activityItems: items, applicationActivities: nil)
         guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
               let rootVC = windowScene.windows.first?.rootViewController else { return }
@@ -106,5 +100,35 @@ enum ToastSharePresenter {
         while let presented = presenter.presentedViewController { presenter = presented }
         activityVC.popoverPresentationController?.sourceView = presenter.view
         presenter.present(activityVC, animated: true)
+    }
+}
+
+/// Provides a bare `UIImage` payload (so KakaoTalk and Messages keep the image)
+/// alongside `LPLinkMetadata` for the share sheet preview header.
+private final class ToastShareImageItem: NSObject, UIActivityItemSource {
+    let image: UIImage
+    let title: String
+
+    init(image: UIImage, title: String) {
+        self.image = image
+        self.title = title
+    }
+
+    func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any {
+        image
+    }
+
+    func activityViewController(
+        _ activityViewController: UIActivityViewController,
+        itemForActivityType activityType: UIActivity.ActivityType?
+    ) -> Any? {
+        image
+    }
+
+    func activityViewControllerLinkMetadata(_ activityViewController: UIActivityViewController) -> LPLinkMetadata? {
+        let metadata = LPLinkMetadata()
+        metadata.title = title
+        metadata.iconProvider = NSItemProvider(object: image)
+        return metadata
     }
 }

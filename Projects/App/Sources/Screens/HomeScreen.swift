@@ -22,6 +22,7 @@ struct HomeScreen: View {
     @Query private var favorites: [Favorite]
 
     @State private var searchText = ""
+    @State private var lastLoggedSearchQuery: String?
 
     private var isRegular: Bool { horizontalSizeClass == .regular }
     private var trimmedSearch: String { searchText.trimmingCharacters(in: .whitespaces) }
@@ -35,6 +36,7 @@ struct HomeScreen: View {
                 HomeSearchResults(
                     query: trimmedSearch,
                     toasts: allToasts,
+                    lastLoggedSearchQuery: $lastLoggedSearchQuery,
                     onOpen: { results, index in router.openDetail(of: results, at: index) }
                 )
             } else {
@@ -58,6 +60,11 @@ struct HomeScreen: View {
                     Image(systemName: "square.and.arrow.up")
                 }
                 .accessibilityLabel("앱 공유")
+            }
+        }
+        .onChange(of: trimmedSearch) { _, newQuery in
+            if newQuery.isEmpty {
+                lastLoggedSearchQuery = nil
             }
         }
         .task {
@@ -307,6 +314,7 @@ private struct FavoritesRow: View {
 private struct HomeSearchResults: View {
     let query: String
     let toasts: [Toast]
+    @Binding var lastLoggedSearchQuery: String?
     let onOpen: ([Toast], Int) -> Void
 
     private struct ResultGroup: Identifiable {
@@ -370,8 +378,10 @@ private struct HomeSearchResults: View {
             }
         }
         .task(id: query) {
+            guard lastLoggedSearchQuery != query else { return }
             try? await Task.sleep(for: .milliseconds(500))
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, lastLoggedSearchQuery != query else { return }
+            lastLoggedSearchQuery = query
             AppAnalytics.logSearchPerformed(screen: .home, resultCount: results.count)
         }
     }
