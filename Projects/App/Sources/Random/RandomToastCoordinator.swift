@@ -117,11 +117,12 @@ final class RandomToastCoordinator: ObservableObject {
 
     /// Tap of the 랜덤 button. Picks a toast synchronously, holds it, and either
     /// enters the `.prompt` phase or, for an empty pool, the empty surface.
-    func start(pool: RandomPool, modelContext: ModelContext) {
+    func start(pool: RandomPool, source: AppAnalytics.RandomSource = .homeHero, modelContext: ModelContext) {
         guard state == .idle else { return }
 
         state = .rolling
         rollCount += 1
+        AppAnalytics.logRandomToastStart(pool: pool, source: source)
 
         let outcome = pick(from: pool, excluding: nil, modelContext: modelContext)
         let count = poolCount(for: pool, modelContext: modelContext)
@@ -154,6 +155,7 @@ final class RandomToastCoordinator: ObservableObject {
     /// accept `Task` drives the settle → ad → `revealPendingResult()` sequence.
     func beginAwaitingAd() {
         guard let flow = presentedPrompt else { return }
+        AppAnalytics.logRandomAdPromptAction(.accept, pool: flow.pool)
         pendingDraw = PendingDraw(toast: flow.toast, pool: flow.pool, poolCount: flow.poolCount)
         state = .awaitingAd
         presentedPrompt = nil
@@ -183,7 +185,8 @@ final class RandomToastCoordinator: ObservableObject {
     /// 취소 — aborts the draw entirely. The pre-picked toast is discarded and
     /// the sheet dismisses back to the originating screen. No toast, no ad.
     func decline() {
-        guard presentedPrompt != nil else { return }
+        guard let flow = presentedPrompt else { return }
+        AppAnalytics.logRandomAdPromptAction(.decline, pool: flow.pool)
         close()
     }
 
@@ -202,6 +205,7 @@ final class RandomToastCoordinator: ObservableObject {
         if case .success(let toast) = outcome {
             flow.toast = toast
             presentedResult = flow
+            AppAnalytics.logRandomToastReroll(pool: flow.pool)
         }
     }
 

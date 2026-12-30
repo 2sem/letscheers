@@ -254,6 +254,7 @@ struct RandomToastSheet: View {
     /// 낭독 모드 — close the sheet; `MainScreen` pushes the big read-aloud view
     /// from the sheet's `onDismiss` once the dismissal has finished.
     private func openDetail() {
+        AppAnalytics.logToastDetailOpen(toast: liveToast, source: .randomSheet)
         coordinator.requestDetail(of: liveToast)
         dismiss()
     }
@@ -271,6 +272,7 @@ struct RandomToastSheet: View {
     }
 
     private func toggleFavorite() {
-        liveToast.toggleFavorite(in: modelContext)
+        let isFavorite = liveToast.toggleFavorite(in: modelContext)
+        AppAnalytics.logFavoriteToggle(isFavorite: isFavorite, toast: liveToast, source: .randomSheet)
     }
 }

@@ -124,7 +124,8 @@ struct ToastDetailScreen: View {
 
     private var favoriteButton: some View {
         FavoriteStarButton(isFavorite: current.isFavorite) {
-            current.toggleFavorite(in: modelContext)
+            let isFavorite = current.toggleFavorite(in: modelContext)
+            AppAnalytics.logFavoriteToggle(isFavorite: isFavorite, toast: current, source: .detail)
         }
     }
 
@@ -135,6 +136,7 @@ struct ToastDetailScreen: View {
             Button {
                 UIPasteboard.general.string = current.plainText
                 copyTick += 1
+                AppAnalytics.logToastCopy(toast: current, source: .detail)
                 flashCopied()
             } label: {
                 Label("복사", systemImage: "doc.on.doc")
@@ -145,7 +147,7 @@ struct ToastDetailScreen: View {
             }
             .buttonStyle(.plain)
 
-            ToastShareButton(toast: current) {
+            ToastShareButton(toast: current, source: .detail) {
                 Label("카드로 공유", systemImage: "square.and.arrow.up")
                     .font(.headline)
                     .foregroundStyle(Color.onGold)
@@ -154,7 +156,9 @@ struct ToastDetailScreen: View {
             }
             .buttonStyle(.plain)
             .contextMenu {
-                ShareLink(item: current.shareText) {
+                Button {
+                    ToastSharePresenter.presentText(current, source: .detail)
+                } label: {
                     Label("텍스트로 공유", systemImage: "text.alignleft")
                 }
             }

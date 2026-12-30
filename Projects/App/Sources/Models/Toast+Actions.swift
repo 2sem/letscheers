@@ -9,17 +9,22 @@ import SwiftData
 extension Toast {
     var isFavorite: Bool { favorite != nil }
 
-    /// Adds or removes this toast's `Favorite` and saves.
-    func toggleFavorite(in modelContext: ModelContext) {
+    /// Adds or removes this toast's `Favorite` and saves. Returns the new favorite state.
+    @discardableResult
+    func toggleFavorite(in modelContext: ModelContext) -> Bool {
+        let nowFavorite: Bool
         if let favorite {
             modelContext.delete(favorite)
             self.favorite = nil
+            nowFavorite = false
         } else {
             let newFavorite = Favorite(toast: self)
             modelContext.insert(newFavorite)
             self.favorite = newFavorite
+            nowFavorite = true
         }
         try? modelContext.save()
+        return nowFavorite
     }
 
     /// Plain-text form used for copy and the text-share fallback.

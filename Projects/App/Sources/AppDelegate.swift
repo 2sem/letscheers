@@ -36,6 +36,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, ReviewManagerDelegate, GA
         if LSDefaults.LaunchCount > 0, LSDefaults.LaunchCount % reviewInterval == 0 {
             if let scene = application.activeWindowScene {
                 AppStore.requestReview(in: scene)
+                AppAnalytics.logReviewPromptRequested(launchCount: LSDefaults.LaunchCount)
             }
             LSDefaults.increaseLaunchCount()
             return
