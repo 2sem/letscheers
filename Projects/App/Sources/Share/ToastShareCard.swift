@@ -95,12 +95,8 @@ enum ToastSharePresenter {
 
     @MainActor
     private static func presentActivitySheet(items: [Any]) {
+        guard let presenter = UIApplication.shared.topMostViewController else { return }
         let activityVC = UIActivityViewController(activityItems: items, applicationActivities: nil)
-        guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-              let rootVC = windowScene.windows.first?.rootViewController else { return }
-
-        var presenter = rootVC
-        while let presented = presenter.presentedViewController { presenter = presented }
         activityVC.popoverPresentationController?.sourceView = presenter.view
         presenter.present(activityVC, animated: true)
     }

@@ -160,13 +160,11 @@ struct HomeScreen: View {
     }
 
     private func shareApp() {
+        guard let presenter = UIApplication.shared.topMostViewController else { return }
         AppAnalytics.logToastShare(format: .appLink, source: .homeToolbar)
         let activityVC = UIActivityViewController(activityItems: [AppLinks.appStore], applicationActivities: nil)
-        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-           let rootVC = windowScene.windows.first?.rootViewController {
-            activityVC.popoverPresentationController?.sourceView = rootVC.view
-            rootVC.present(activityVC, animated: true)
-        }
+        activityVC.popoverPresentationController?.sourceView = presenter.view
+        presenter.present(activityVC, animated: true)
     }
 }
 
